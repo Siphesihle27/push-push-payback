@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PUSH—PUSH Payback Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1b2330;--mute:#667085;--line:#e3e7ee;--accent:#1f5fd6;--good:#17803d;--bad:#b42318;--inbg:#eef4ff;--head:#f0f3f8}
+@media (prefers-color-scheme:dark){:root{--bg:#10141b;--card:#181e28;--ink:#e8ecf3;--mute:#98a2b3;--line:#2a3342;--accent:#7aa7ff;--good:#4ade80;--bad:#f87171;--inbg:#1a2640;--head:#202838}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{font-size:22px;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:14px}
+.sub{color:var(--mute);margin:4px 0 0;font-size:13.5px}
+.savebar{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line);font-weight:500}
+.dirty{color:var(--bad);font-weight:600}
+</style>
+<div class="top">
+  <div>
+    <h1>PUSH—PUSH – Payback Tracker</h1>
+    <p class="sub"><b>We rise together.</b> hello@pushpush.co.za · pushpush.co.za</p>
+    <p class="sub">Type in the blue cells (you can also type formulas such as =6000/10). Everything else updates automatically. Changes you make here are for exploring and are not shared. All amounts in South African Rand (R). Example figures until you replace them.</p>
+  </div>
+  <div class="savebar" id="savebar" data-render></div>
+</div>
+
+<style>
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:9px 14px;font:inherit;color:var(--mute);cursor:pointer;font-weight:600}
+.tab[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+</style>
+<div class="tabs" id="tabs" role="tablist" data-render></div>
+
+<div id="app" data-render></div>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .l{font-size:12.5px;color:var(--mute)}
+.kpi .v{font-size:22px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:var(--head);font-size:12.5px;font-weight:600;color:var(--mute)}
+th:first-child,td:first-child{text-align:left}
+tr.tot td{font-weight:700;background:var(--head)}
+td.ok{color:var(--good);font-weight:600}td.wait{color:var(--mute)}
+tr.rec td{background:color-mix(in srgb,var(--good) 8%,transparent)}
+input.c{width:100%;min-width:84px;text-align:right;border:1px solid transparent;border-radius:6px;background:var(--inbg);color:var(--accent);padding:5px 7px;font:inherit}
+input.c:focus{outline:2px solid var(--accent);border-color:transparent}
+input.t{text-align:left;min-width:120px}
+input.c.f{text-decoration:underline dotted;text-underline-offset:3px}input.c.bad{outline:2px solid var(--bad)}
+.note{color:var(--mute);font-size:13px;margin:8px 0 0}
+.x{background:none;border:0;color:var(--mute);cursor:pointer;font-size:16px}
+svg text{fill:var(--mute);font-size:11px}
+.snap{margin-bottom:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.snap .card{margin-bottom:0}.snap h2{display:flex;justify-content:space-between;align-items:center}.snap td{white-space:normal}.snap td:last-child{white-space:nowrap}
+.btn.sm{padding:3px 10px;font-size:12.5px}
+table.stmt th{white-space:normal;min-width:130px}table.stmt th:first-child{min-width:260px}table.stmt td:first-child{white-space:normal}
+table.stmt tr.h td{font-weight:700;color:var(--accent);background:transparent;padding-top:14px}
+table.stmt tr.ind td:first-child{padding-left:22px}
+table.stmt tr.sub td{font-weight:600;border-top:1px solid var(--mute)}
+table.stmt tr.tot td{font-weight:700;border-top:1px solid var(--mute);border-bottom:3px double var(--mute)}
+table.stmt tr.chk td{color:var(--mute);font-size:12.5px}
+.dlbar{display:flex;gap:12px;align-items:center;margin:0 0 12px}.dlbar .note{margin:0}.note.top{margin:0 0 12px}.notes li{margin:6px 0}.notes ul{margin:0;padding-left:20px}
+.fld{display:grid;grid-template-columns:minmax(220px,1fr) 170px;gap:8px 20px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.fld small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}.fld:last-child{border-bottom:0}
+select.c{text-align:left}.chk{display:flex;gap:8px;align-items:center;color:var(--ink)}
+@media (max-width:640px){.fld{grid-template-columns:1fr}}
+</style>
+<script id="state" type="application/json">{"setup":[{"item":"Studio equipment (mics, interface, monitors)","amount":5000,"notes":"Purchase","tr":"ppe","life":5},{"item":"Studio set-up & soundproofing","amount":6000,"notes":"Setup","tr":"ppe","life":5},{"item":"Company registration & legal","amount":4000,"notes":"e.g.","tr":"exp","life":0},{"item":"Website, branding & artwork","amount":5000,"notes":"e.g.","tr":"int","life":3},{"item":"Launch marketing","amount":900,"notes":"e.g.","tr":"exp","life":0},{"item":"Working capital / cash buffer","amount":2000,"notes":"e.g.","tr":"cash","life":0}],"months":[{"m":"Nov 2026","inc":[500,3000,300,1100],"exp":[600,200,100,500,100]},{"m":"Dec 2026","inc":[300,3000,300,1100],"exp":[200,200,100,500,300]},{"m":"Jan 2027","inc":[300,3000,300,1100],"exp":[200,200,100,500,300]},{"m":"Feb 2027","inc":[300,3000,300,1100],"exp":[200,200,100,500,300]},{"m":"Mar 2027","inc":[800,3000,500,400],"exp":[200,200,100,500,300]},{"m":"Apr 2027","inc":[800,3000,500,400],"exp":[200,200,100,500,300]},{"m":"May 2027","inc":[800,3000,300,400],"exp":[200,200,100,500,300]},{"m":"Jun 2027","inc":[800,3000,300,400],"exp":[200,200,100,500,300]},{"m":"Jul 2027","inc":[800,3000,400,400],"exp":[200,200,100,500,300]},{"m":"Aug 2027","inc":[300,3000,400,400],"exp":[200,200,100,500,300]},{"m":"Sep 2027","inc":[300,3000,400,400],"exp":[200,200,100,500,300]},{"m":"Oct 2027","inc":[300,3000,300,400],"exp":[200,200,100,500,300]},{"m":"Nov 2027","inc":[300,3000,300,400],"exp":[200,200,100,500,300]},{"m":"Dec 2027","inc":[300,3000,500,500],"exp":[200,200,100,500,300]}],"f":{"exp-0-0":"=6000/10"},"a":{"ye":12,"rate":27,"sbc":false,"eq":100,"lr":0,"recv":0,"pay":0,"taxp":100}}</script>
+
+</div>
+<script>
+(function(){
+var S=JSON.parse(document.getElementById('state').textContent);S.f=S.f||{};S.a=Object.assign({ye:12,rate:27,sbc:false,eq:100,lr:0,recv:0,pay:0,taxp:100},S.a||{});
+var INC=['Streaming & royalties','Live shows & gigs','Merchandise','Studio & production fees'];
+var EXP=['Rent & utilities','Salaries & artist fees','Marketing','Equipment & maintenance','Admin, software & insurance'];
+var TABS=[['overview','Overview'],['setup','Start-up costs'],['income','Income'],['expenses','Expenses'],['payback','Payback'],['assump','Assumptions'],['stmts','Financial statements']];
+var dirty=false,artifact=null,tab='overview';
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function num(v){var n=parseFloat(String(v).replace(/[\s,]/g,''));return isNaN(n)?0:n}
+function R(n){var r=Math.round(n),a=Math.abs(r).toLocaleString('en-ZA').replace(/\s/g,'\u00a0');return (r<0?'\u2212R\u00a0':'R\u00a0')+a}
+function evalF(s){var e=String(s).replace(/^\s*=/,'').replace(/%/g,'/100').replace(/,/g,'.');
+  if(!e.trim()||!/^[0-9+\-*\/().\s]*$/.test(e))return null;
+  try{var r=Function('"use strict";return ('+e+')')();return typeof r==='number'&&isFinite(r)?r:null}catch(x){return null}}
+function getv(k){var a=k.split('-'),i=+a[1];return a[0]==='setup'?S.setup[i].amount:S.months[i][a[0]][+a[2]]}
+function setv(k,v){var a=k.split('-'),i=+a[1];if(a[0]==='setup')S.setup[i].amount=v;else S.months[i][a[0]][+a[2]]=v}
+function shown(n){return String(Math.round(n*100)/100)}
+function sum(a){return a.reduce(function(x,y){return x+y},0)}
+
+function calc(){
+  var inv=sum(S.setup.map(function(r){return r.amount}));
+  var cash=-inv,rows=S.months.map(function(m){
+    var i=sum(m.inc),e=sum(m.exp),n=i-e;cash+=n;
+    return {m:m.m,inc:i,exp:e,net:n,cash:cash,ok:cash>=0};
+  });
+  var net=sum(rows.map(function(r){return r.net}));
+  var first=rows.filter(function(r){return r.ok})[0];
+  return {inv:inv,rows:rows,net:net,avg:rows.length?net/rows.length:0,
+    pct:inv>0?Math.max(0,(inv+(rows.length?rows[rows.length-1].cash:-inv))/inv):0,
+    pay:first?first.m:'Not yet recouped'};
+}
+
+function inp(t,i,j,v,cls){
+  var num_=cls!=='t'&&(t!=='setup'||j==='amount'),k=num_?(t+'-'+i+'-'+(t==='setup'?'amount':j)):'',fm=k&&S.f[k];
+  return '<input class="c '+(cls||'')+(fm?' f':'')+'" data-t="'+t+'" data-i="'+i+'" data-j="'+j+'"'+(k?' data-k="'+k+'"':'')+(fm?' title="'+esc(fm)+'"':'')+' value="'+esc(num_?shown(+v):v)+'" inputmode="'+(cls==='t'?'text':'text')+'">'}
+
+function renderTabs(){
+  document.getElementById('tabs').innerHTML=TABS.map(function(t){
+    return '<button class="tab" role="tab" data-tab="'+t[0]+'" aria-selected="'+(t[0]===tab)+'">'+t[1]+'</button>'}).join('');
+}
+function renderBar(){
+  var b=document.getElementById('savebar');
+  b.innerHTML='<span id="savemsg">'+(dirty?'<span class="dirty">Your changes are not shared and are lost on reload</span>':'Showing the shared numbers')+'</span><button class="btn ghost" id="save" title="Download the current numbers as data.json to publish them for everyone">Download data.json</button>';
+}
+function setDirty(d){dirty=d;renderBar()}
+
+function renderIncome(){
+  var h='<div class="card"><h2>Monthly income</h2><div class="tw"><table><thead><tr><th>Month</th>'+INC.map(function(c){return '<th>'+c+'</th>'}).join('')+'<th>Total income</th></tr></thead><tbody>';
+  S.months.forEach(function(m,i){
+    h+='<tr><td>'+inp('month',i,0,m.m,'t')+'</td>'+m.inc.map(function(v,j){return '<td>'+inp('inc',i,j,v)+'</td>'}).join('')+'<td id="it'+i+'"></td></tr>';
+  });
+  h+='<tr class="tot"><td>TOTAL</td>'+INC.map(function(c,j){return '<td id="ic'+j+'"></td>'}).join('')+'<td id="itt"></td></tr></tbody></table></div><p class="note">Type your expected or actual income for each month in the blue cells.</p></div>';
+  return h;
+}
+function renderExpenses(){
+  var h='<div class="card"><h2>Monthly expenses</h2><div class="tw"><table><thead><tr><th>Month</th>'+EXP.map(function(c){return '<th>'+c+'</th>'}).join('')+'<th>Total expenses</th></tr></thead><tbody>';
+  S.months.forEach(function(m,i){
+    h+='<tr><td>'+esc(m.m)+'</td>'+m.exp.map(function(v,j){return '<td>'+inp('exp',i,j,v)+'</td>'}).join('')+'<td id="et'+i+'"></td></tr>';
+  });
+  h+='<tr class="tot"><td>TOTAL</td>'+EXP.map(function(c,j){return '<td id="ec'+j+'"></td>'}).join('')+'<td id="ett"></td></tr></tbody></table></div><p class="note">Running costs only. Do not repeat start-up costs here (those go on the Start-up costs tab).</p></div>';
+  return h;
+}
+function renderSetup(){
+  var TR=[['ppe','Equipment (PPE)'],['int','Intangible asset'],['exp','Expense'],['cash','Cash retained']];
+  var h='<div class="card"><h2>Initial investment</h2><div class="tw"><table><thead><tr><th>Start-up cost item</th><th>Amount (R)</th><th>Accounting treatment</th><th>Useful life (years)</th><th>Notes</th><th></th></tr></thead><tbody>';
+  S.setup.forEach(function(r,i){
+    var t=trOf(r);
+    h+='<tr><td>'+inp('setup',i,'item',r.item,'t')+'</td><td>'+inp('setup',i,'amount',r.amount)+'</td><td><select class="c t" data-t="setupsel" data-i="'+i+'" data-j="tr">'+TR.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===t?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></td><td><input class="c" data-t="setupnum" data-i="'+i+'" data-j="life" value="'+esc(r.life==null?5:r.life)+'" inputmode="decimal"></td><td>'+inp('setup',i,'notes',r.notes,'t')+'</td><td><button class="x" data-del="'+i+'" title="Remove row" aria-label="Remove row">✕</button></td></tr>';
+  });
+  h+='<tr class="tot"><td>TOTAL INITIAL INVESTMENT</td><td id="stt"></td><td></td><td></td><td></td><td></td></tr></tbody></table></div><p class="note">Accounting treatment feeds the financial statements: equipment and intangibles are capitalised and written off over their useful life; expenses go straight to profit or loss; cash retained stays in the bank. <button class="btn ghost" id="addrow">+ Add cost item</button></p></div>';
+  return h;
+}
+function renderOverview(){
+  return '<div class="kpis"><div class="kpi"><div class="l">Initial investment</div><div class="v" id="k1"></div></div><div class="kpi"><div class="l">Total net profit over period</div><div class="v" id="k2"></div></div><div class="kpi"><div class="l">Average net profit per month</div><div class="v" id="k3"></div></div><div class="kpi"><div class="l">% of investment recouped</div><div class="v" id="k4"></div></div><div class="kpi"><div class="l">Payback month</div><div class="v" id="k5"></div></div></div>'
+  +'<div class="card"><h2>Cash position after investment (line) and monthly net profit (bars)</h2><div id="chart"></div></div>';
+}
+function renderPayback(){
+  return '<div class="card"><h2>Month by month</h2><div class="tw"><table><thead><tr><th>Month</th><th>Total income</th><th>Total expenses</th><th>Net profit</th><th>Cash position</th><th>Status</th></tr></thead><tbody id="pbody"></tbody></table></div><p class="note">Payback month is the first month the cash position is zero or above. Nothing to type here.</p></div>';
+}
+var MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function pmon(l){var m=/^\s*([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{4})/.exec(String(l));if(!m)return null;var k=MN.map(function(x){return x.toLowerCase()}).indexOf(m[1].toLowerCase());return k<0?null:{mo:k,yr:+m[2]}}
+function sbcTax(t){return t<=99000?0:t<=365000?(t-99000)*.07:t<=550000?18620+(t-365000)*.21:57470+(t-550000)*.27}
+function trOf(r){return r.tr||'ppe'}
+function mdep(items,m){return sum(items.map(function(r){var L=Math.max(1,(+r.life||1)*12);return m<L?r.amount/L:0}))}
+function F(n){var r=Math.round(n);if(r===0)return '–';var a=Math.abs(r).toLocaleString('en-ZA').replace(/\s/g,' ');return r<0?'('+a+')':a}
+
+function fin(){
+  var A=S.a,rate=A.rate/100;
+  var ppe=0,itg=0,stu=0,P_=[],I_=[];
+  S.setup.forEach(function(r){var t=trOf(r);if(t==='ppe'){ppe+=r.amount;P_.push(r)}else if(t==='int'){itg+=r.amount;I_.push(r)}else if(t==='exp')stu+=r.amount});
+  var inv=sum(S.setup.map(function(r){return r.amount})),E0=inv*A.eq/100,loan=inv-E0;
+  var ok=true,groups=[],map={};
+  S.months.forEach(function(m,i){var d=pmon(m.m);if(!d){ok=false;return}var y=d.mo+1<=A.ye?d.yr:d.yr+1;if(!(y in map)){map[y]=groups.length;groups.push({y:y,idx:[]})}groups[map[y]].idx.push(i)});
+  if(!ok||!groups.length)groups=[{y:null,idx:S.months.map(function(_,i){return i})}];
+  var st={loss:0,accD:0,accA:0,allow:0,recv:0,pay:0,netDT:0,taxPay:0,cash:0,re:0};
+  var out=groups.map(function(g,pi){
+    var q={y:g.y,n:g.idx.length,first:S.months[g.idx[0]].m,last:S.months[g.idx[g.idx.length-1]].m,pi:pi};
+    q.rev=INC.map(function(_,j){return sum(g.idx.map(function(i){return S.months[i].inc[j]}))});
+    q.opx=EXP.map(function(_,j){return sum(g.idx.map(function(i){return S.months[i].exp[j]}))});
+    q.revT=sum(q.rev);q.opxT=sum(q.opx);
+    q.dep=sum(g.idx.map(function(i){return mdep(P_,i)}));q.amo=sum(g.idx.map(function(i){return mdep(I_,i)}));
+    var m0=g.idx.indexOf(0)>=0;q.stu=m0?stu:0;
+    q.op=q.revT-q.opxT-q.dep-q.amo-q.stu;
+    q.fin=loan*(A.lr/100)/12*q.n;
+    q.pbt=q.op-q.fin;
+    q.allowP=A.sbc?ppe*([.5,.3,.2][pi]||0):q.dep;
+    q.ti0=q.pbt+q.dep+q.amo-q.allowP-q.amo;
+    q.lossBF=st.loss;
+    if(q.ti0<0){q.setoff=0;st.loss+=-q.ti0}else{q.setoff=Math.min(st.loss,Math.max(1e6,.8*q.ti0));st.loss-=q.setoff}
+    q.lossCF=st.loss;
+    q.taxable=Math.max(0,q.ti0-q.setoff);
+    q.cur=A.sbc?sbcTax(q.taxable):rate*q.taxable;
+    st.accD+=q.dep;st.accA+=q.amo;st.allow+=q.allowP;
+    var net=rate*(st.loss-(st.allow-st.accD));
+    q.def=st.netDT-net;q.netDT=net;st.netDT=net;
+    q.tax=q.cur+q.def;q.profit=q.pbt-q.tax;st.re+=q.profit;
+    var li=g.idx[g.idx.length-1];
+    var recv=A.recv/100*sum(S.months[li].inc),pay=A.pay/100*sum(S.months[li].exp);
+    q.dRecv=recv-st.recv;q.dPay=pay-st.pay;
+    q.taxPaid=st.taxPay+A.taxp/100*q.cur;q.taxPay=q.cur*(1-A.taxp/100);st.taxPay=q.taxPay;
+    q.cashOps=q.op+q.dep+q.amo-q.dRecv+q.dPay;q.netOp=q.cashOps-q.taxPaid;
+    q.capex=m0?-(ppe+itg):0;q.shares=m0?E0:0;q.loanIn=m0?loan:0;q.intPaid=-q.fin;
+    q.netFin=q.shares+q.loanIn+q.intPaid;
+    q.cashOpen=st.cash;q.netCash=q.netOp+q.capex+q.netFin;st.cash+=q.netCash;q.cash=st.cash;
+    q.ppe=ppe-st.accD;q.itg=itg-st.accA;q.dta=net>0?net:0;q.dtl=net<0?-net:0;
+    q.recv=recv;q.pay=pay;q.reOpen=st.re-q.profit;q.re=st.re;q.sc=E0;q.loan=loan;
+    q.assets=q.ppe+q.itg+q.dta+q.recv+q.cash;
+    q.eqliab=E0+q.re+loan+q.dtl+q.pay+q.taxPay;q.chk=q.assets-q.eqliab;
+    st.recv=recv;st.pay=pay;
+    return q;
+  });
+  return {P:out,inv:inv,E0:E0,loan:loan,ppe:ppe,itg:itg,stu:stu};
+}
+function ph(q){var A=S.a;if(!q.y)return 'Plan period';return (q.n>=12?'Year ended ':'Period ended ')+new Date(q.y,A.ye,0).getDate()+' '+MN[A.ye-1]+' '+q.y}
+function stTable(P,rows,hd){
+  var h='<div class="tw"><table class="stmt"><thead><tr><th>'+(hd||'R')+'</th>'+P.map(function(q){return '<th>'+esc(ph(q))+'<br><small>'+q.n+' month'+(q.n>1?'s':'')+': '+esc(q.first)+' – '+esc(q.last)+'</small></th>'}).join('')+'</tr></thead><tbody>';
+  rows.forEach(function(r){
+    if(!r[1]){h+='<tr class="h"><td colspan="'+(P.length+1)+'">'+r[0]+'</td></tr>';return}
+    h+='<tr class="'+(r[2]||'')+'"><td>'+r[0]+'</td>'+P.map(function(q){return '<td>'+F(r[1](q))+'</td>'}).join('')+'</tr>';
+  });
+  return h+'</tbody></table></div>';
+}
+function sceTable(P){
+  var h='<div class="tw"><table class="stmt"><thead><tr><th>R</th><th>Share capital</th><th>Retained earnings</th><th>Total equity</th></tr></thead><tbody>';
+  P.forEach(function(q){
+    function row(l,a,b,c){h+='<tr class="'+(c||'')+'"><td>'+l+'</td><td>'+F(a)+'</td><td>'+F(b)+'</td><td>'+F(a+b)+'</td></tr>'}
+    h+='<tr class="h"><td colspan="4">'+esc(ph(q))+'</td></tr>';
+    row('Balance at start of period',q.pi===0?0:q.sc,q.reOpen);
+    row('Issue of ordinary shares',q.shares,0);
+    row('Profit for the period',0,q.profit);
+    row('Other comprehensive income',0,0);
+    row('Dividends declared',0,0);
+    row('Balance at end of period',q.sc,q.re,'sub');
+  });
+  return h+'</tbody></table></div>';
+}
+function renderStatements(){
+  var el=document.getElementById('stmts');if(!el)return;
+  var M=fin(),P=M.P,A=S.a,rl=A.sbc?'SBC sliding scale (s12E)':A.rate+'%';
+  var spl=[['Operating category',null],['Revenue from contracts with customers (IFRS 15)',null]]
+    .concat(INC.map(function(c,j){return [c,function(q){return q.rev[j]},'ind']}))
+    .concat([['Total revenue',function(q){return q.revT},'sub']])
+    .concat(EXP.map(function(c,k){return [c,function(q){return -q.opx[k]},'ind']}))
+    .concat([['Depreciation of property, plant and equipment',function(q){return -q.dep},'ind'],['Amortisation of intangible assets',function(q){return -q.amo},'ind'],['Start-up costs expensed (IAS 38)',function(q){return -q.stu},'ind'],
+      ['Operating profit',function(q){return q.op},'sub'],
+      ['Profit before financing and income taxes',function(q){return q.op},'sub'],
+      ['Financing category',null],['Finance costs (shareholder loan)',function(q){return -q.fin},'ind'],
+      ['Profit before income tax',function(q){return q.pbt},'sub'],
+      ['Income taxes category',null],['Current tax',function(q){return -q.cur},'ind'],['Deferred tax',function(q){return -q.def},'ind'],
+      ['Profit for the period',function(q){return q.profit},'tot'],
+      ['Other comprehensive income',function(q){return 0},'ind'],
+      ['Total comprehensive income for the period',function(q){return q.profit},'tot']]);
+  var sfp=[['ASSETS',null],['Non-current assets',null],
+    ['Property, plant and equipment',function(q){return q.ppe},'ind'],['Intangible assets',function(q){return q.itg},'ind'],['Deferred tax asset',function(q){return q.dta},'ind'],
+    ['Total non-current assets',function(q){return q.ppe+q.itg+q.dta},'sub'],['Current assets',null],
+    ['Trade receivables',function(q){return q.recv},'ind'],['Cash and cash equivalents',function(q){return q.cash},'ind'],
+    ['Total current assets',function(q){return q.recv+q.cash},'sub'],['TOTAL ASSETS',function(q){return q.assets},'tot'],
+    ['EQUITY AND LIABILITIES',null],['Equity',null],
+    ['Share capital',function(q){return q.sc},'ind'],['Retained earnings / (accumulated loss)',function(q){return q.re},'ind'],['Total equity',function(q){return q.sc+q.re},'sub'],
+    ['Non-current liabilities',null],['Shareholder loan',function(q){return q.loan},'ind'],['Deferred tax liability',function(q){return q.dtl},'ind'],
+    ['Total non-current liabilities',function(q){return q.loan+q.dtl},'sub'],['Current liabilities',null],
+    ['Trade and other payables',function(q){return q.pay},'ind'],['Current tax payable',function(q){return q.taxPay},'ind'],
+    ['Total current liabilities',function(q){return q.pay+q.taxPay},'sub'],
+    ['TOTAL EQUITY AND LIABILITIES',function(q){return q.eqliab},'tot'],
+    ['Check: assets less equity and liabilities (should be nil)',function(q){return q.chk},'chk']];
+  var scf=[['Cash flows from operating activities',null],
+    ['Operating profit',function(q){return q.op},'ind'],['Depreciation',function(q){return q.dep},'ind'],['Amortisation',function(q){return q.amo},'ind'],
+    ['(Increase) / decrease in trade receivables',function(q){return -q.dRecv},'ind'],['Increase / (decrease) in trade payables',function(q){return q.dPay},'ind'],
+    ['Cash generated from operations',function(q){return q.cashOps},'sub'],['Income tax paid',function(q){return -q.taxPaid},'ind'],
+    ['Net cash from operating activities',function(q){return q.netOp},'sub'],
+    ['Cash flows from investing activities',null],['Purchase of property, plant, equipment and intangible assets',function(q){return q.capex},'ind'],
+    ['Net cash used in investing activities',function(q){return q.capex},'sub'],
+    ['Cash flows from financing activities',null],['Proceeds from issue of shares',function(q){return q.shares},'ind'],['Proceeds from shareholder loan',function(q){return q.loanIn},'ind'],['Interest paid',function(q){return q.intPaid},'ind'],
+    ['Net cash from financing activities',function(q){return q.netFin},'sub'],
+    ['Net increase in cash and cash equivalents',function(q){return q.netCash},'sub'],['Cash at beginning of period',function(q){return q.cashOpen},'ind'],['Cash at end of period',function(q){return q.cash},'tot']];
+  var tax=[['Profit before income tax',function(q){return q.pbt},'ind'],
+    ['Add: depreciation and amortisation (not deductible)',function(q){return q.dep+q.amo},'ind'],
+    [A.sbc?'Less: s12E allowances (50% / 30% / 20%) on equipment':'Less: wear-and-tear allowance (s11(e)) on equipment',function(q){return -q.allowP},'ind'],
+    ['Less: allowance on intangible assets',function(q){return -q.amo},'ind'],
+    ['Taxable income / (assessed loss) for the year',function(q){return q.ti0},'sub'],
+    ['Assessed loss brought forward',function(q){return q.lossBF},'ind'],
+    ['Less: assessed loss set off (limited to higher of R1m and 80% of taxable income)',function(q){return -q.setoff},'ind'],
+    ['Taxable income',function(q){return q.taxable},'sub'],
+    ['Current tax at '+rl,function(q){return q.cur},'sub'],
+    ['Deferred tax charge / (credit)',function(q){return q.def},'ind'],
+    ['Total income tax expense',function(q){return q.tax},'tot'],
+    ['Assessed loss carried forward',function(q){return q.lossCF},'ind'],
+    ['Current tax paid in the period (provisional and final payments)',function(q){return q.taxPaid},'ind'],
+    ['Current tax payable at end of period',function(q){return q.taxPay},'ind'],
+    ['Net deferred tax asset / (liability) at end of period',function(q){return q.netDT},'ind']];
+  var bad=P.some(function(q){return Math.abs(q.chk)>1});
+  el.innerHTML=(dl?'<div class="dlbar"><button class="btn" id="dlx">Download all statements (Excel)</button> <span class="note" id="dlmsg"></span></div>':'')+
+    '<p class="note top">Projected (unaudited) statements, in Rand, built from your Start-up costs, Income, Expenses and Assumptions tabs. They update as you type. Illustrative only, not accounting or tax advice.'+(bad?' <b class="dirty">Statement of financial position does not balance. Check your inputs.</b>':'')+'</p>'
+    +'<div class="card"><h2>1. Statement of profit or loss and other comprehensive income</h2>'+stTable(P,spl)+'<p class="note">Laid out in the IFRS 18 categories (operating, investing, financing, income taxes) with its two required subtotals. IFRS 18 replaces IAS 1 for annual periods beginning on or after 1 January 2027. The investing category is nil because the business holds no investments.</p></div>'
+    +'<div class="card"><h2>2. Statement of financial position</h2>'+stTable(P,sfp)+'</div>'
+    +'<div class="card"><h2>3. Statement of changes in equity</h2>'+sceTable(P)+'</div>'
+    +'<div class="card"><h2>4. Statement of cash flows</h2>'+stTable(P,scf)+'<p class="note">Indirect method, starting from operating profit and with interest paid in financing, as amended by IFRS 18.</p></div>'
+    +'<div class="card"><h2>5. South African income tax computation</h2>'+stTable(P,tax)+'<p class="note">'+(A.sbc?'Small business corporation scale for years of assessment ending 1 April 2026 to 31 March 2027 (Budget 2026 proposal): 0% up to R99 000, 7% to R365 000, R18 620 + 21% to R550 000, then R57 470 + 27%. Applied to each period as shown, not pro-rated.':'Standard company rate of '+A.rate+'% of taxable income.')+'</p></div>'
+    +'<div class="card notes"><h2>6. Basis of preparation and accounting policies</h2><ul>'
+    +'<li><b>Framework.</b> IFRS Accounting Standards, presented in South African Rand (functional and presentation currency). A small private company may instead be permitted to use IFRS for SMEs under the Companies Act. Confirm with your auditor or independent reviewer.</li>'
+    +'<li><b>Reporting periods.</b> Financial year-end is '+MN[A.ye-1]+'. Periods shorter than 12 months are labelled "Period ended". Going concern is assumed.</li>'
+    +'<li><b>Revenue (IFRS 15).</b> Recognised as earned in each month in the Income tab. '+(A.recv>0?A.recv+'% of each month’s income is collected the following month and shown as trade receivables.':'All income is received in the month earned, so there are no trade receivables.')+'</li>'
+    +'<li><b>Start-up costs.</b> Items marked as equipment (IAS 16) or intangible assets (IAS 38, such as website development) are capitalised and written off straight-line over their useful lives from the first month. Items marked as expense, such as registration and launch marketing, are expensed immediately because IAS 38 does not allow start-up costs to be capitalised. Items marked as cash stay in the bank.</li>'
+    +'<li><b>Funding.</b> '+A.eq+'% of the initial investment ('+F(M.E0)+') is issued as ordinary share capital'+(M.loan>0?'; the remaining '+F(M.loan)+' is a shareholder loan at '+A.lr+'% a year, repayable after the period':'')+'. No dividends are assumed.</li>'
+    +'<li><b>Income tax (IAS 12).</b> Current tax is calculated on taxable income at '+rl+'. Assessed losses are carried forward and set off against later taxable income up to the higher of R1 million and 80% of taxable income (section 20). Deferred tax is recognised on the assessed loss and on differences between depreciation and tax allowances, at '+A.rate+'%, assuming future profits will be available. '+A.taxp+'% of each year’s current tax is paid within that year through provisional tax.</li>'
+    +'<li><b>Not modelled.</b> VAT (amounts are assumed to be excluded from VAT), payroll taxes such as PAYE, UIF and SDL, dividends tax, and interest on tax. Whether the company qualifies as a small business corporation depends on its shareholders, turnover and the type of income it earns, so confirm with SARS or a tax practitioner.</li>'
+    +'</ul></div>';
+}
+function fld(label,help,ctl){return '<div class="fld"><div>'+label+'<small>'+help+'</small></div><div>'+ctl+'</div></div>'}
+function nin(j,v){return '<input class="c" data-t="a" data-j="'+j+'" value="'+esc(v)+'" inputmode="decimal">'}
+function renderAssump(){
+  var A=S.a;
+  var sel='<select class="c" data-t="a" data-j="ye">'+MN.map(function(m,k){return '<option value="'+(k+1)+'"'+(A.ye===k+1?' selected':'')+'>'+m+'</option>'}).join('')+'</select>';
+  return '<div class="card"><h2>Reporting and tax</h2>'
+   +fld('Financial year-end month','Decides how the months are grouped into reporting years. December gives Nov–Dec 2026, then calendar 2027.',sel)
+   +fld('Company income tax rate (%)','27% for years of assessment ending 1 April 2025 to 31 March 2027 (SARS).',nin('rate',A.rate))
+   +fld('Small business corporation (SBC)','Tick only if the company qualifies (gross income up to R20 million, owned by individuals, limited investment and personal-service income). Uses the sliding tax scale and 50/30/20 equipment allowance.','<label class="chk"><input type="checkbox" data-t="a" data-j="sbc"'+(A.sbc?' checked':'')+'> Taxed as an SBC</label>')
+   +fld('Tax paid within the year (%)','Share of each year’s current tax paid through provisional tax before year-end. The rest is shown as tax payable.',nin('taxp',A.taxp))+'</div>'
+   +'<div class="card"><h2>Funding</h2>'
+   +fld('Share capital (% of initial investment)','The rest is treated as a shareholder loan.',nin('eq',A.eq))
+   +fld('Shareholder loan interest (% a year)','Use 0 for an interest-free loan.',nin('lr',A.lr))+'</div>'
+   +'<div class="card"><h2>Working capital</h2>'
+   +fld('Income received the following month (%)','Creates trade receivables. 0 means customers pay in the month earned.',nin('recv',A.recv))
+   +fld('Running costs paid the following month (%)','Creates trade payables. 0 means all costs are paid in the month incurred.',nin('pay',A.pay))+'</div>';
+}
+function renderStmts(){return '<div id="stmts"></div>'}
+function renderAll(){
+  document.getElementById('app').innerHTML=
+    '<section data-p="overview">'+renderOverview()+'</section><section data-p="setup">'+renderSetup()+'</section><section data-p="income">'+renderIncome()+'</section><section data-p="expenses">'+renderExpenses()+'</section><section data-p="payback">'+renderPayback()+'</section><section data-p="assump">'+renderAssump()+'</section><section data-p="stmts">'+renderStmts()+'</section>';
+  showTab();recalc();
+}
+function showTab(){
+  document.querySelectorAll('#app section').forEach(function(s){s.hidden=s.dataset.p!==tab});
+  renderTabs();
+}
+
+function chart(c){
+  var W=900,H=280,L=64,Rr=14,T=14,B=34,n=c.rows.length;if(!n)return '';
+  var vals=[0].concat(c.rows.map(function(r){return r.cash}),c.rows.map(function(r){return r.net}));
+  var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);if(mx===mn){mx=mn+1}
+  var pad=(mx-mn)*.06;mn-=pad;mx+=pad;
+  function y(v){return T+(mx-v)/(mx-mn)*(H-T-B)}
+  var bw=(W-L-Rr)/n;function x(i){return L+bw*i+bw/2}
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Chart of cash position and monthly net profit">';
+  for(var k=0;k<=4;k++){var v=mn+(mx-mn)*k/4;s+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+esc(R(v))+'</text>'}
+  s+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="var(--mute)"/>';
+  c.rows.forEach(function(r,i){
+    var y0=y(0),y1=y(r.net);
+    s+='<rect x="'+(x(i)-bw*.28)+'" y="'+Math.min(y0,y1)+'" width="'+(bw*.56)+'" height="'+Math.max(1,Math.abs(y1-y0))+'" fill="var(--accent)" opacity=".35" rx="2"/>';
+    s+='<text x="'+x(i)+'" y="'+(H-14)+'" text-anchor="middle">'+esc(String(r.m).slice(0,3))+'</text>';
+  });
+  s+='<polyline fill="none" stroke="var(--good)" stroke-width="2.5" points="'+c.rows.map(function(r,i){return x(i)+','+y(r.cash)}).join(' ')+'"/>';
+  c.rows.forEach(function(r,i){s+='<circle cx="'+x(i)+'" cy="'+y(r.cash)+'" r="3.5" fill="'+(r.ok?'var(--good)':'var(--bad)')+'"/>'});
+  return s+'</svg>';
+}
+function set(id,t){var e=document.getElementById(id);if(e)e.textContent=t}
+function recalc(){
+  var c=calc();
+  set('k1',R(c.inv));set('k2',R(c.net));set('k3',R(c.avg));set('k4',Math.round(c.pct*100)+'%');set('k5',c.pay);
+  var ch=document.getElementById('chart');if(ch)ch.innerHTML=chart(c);
+  var pb=document.getElementById('pbody');
+  if(pb)pb.innerHTML='<tr class="tot"><td>Start</td><td></td><td></td><td></td><td>'+esc(R(-c.inv))+'</td><td></td></tr>'+c.rows.map(function(r){
+    return '<tr class="'+(r.ok?'rec':'')+'"><td>'+esc(r.m)+'</td><td>'+R(r.inc)+'</td><td>'+R(r.exp)+'</td><td>'+R(r.net)+'</td><td>'+R(r.cash)+'</td><td class="'+(r.ok?'ok':'wait')+'">'+(r.ok?'Recouped':'Still recovering')+'</td></tr>'}).join('');
+  S.months.forEach(function(m,i){set('it'+i,R(sum(m.inc)));set('et'+i,R(sum(m.exp)))});
+  INC.forEach(function(_,j){set('ic'+j,R(sum(S.months.map(function(m){return m.inc[j]}))))});
+  EXP.forEach(function(_,j){set('ec'+j,R(sum(S.months.map(function(m){return m.exp[j]}))))});
+  set('itt',R(sum(c.rows.map(function(r){return r.inc}))));set('ett',R(sum(c.rows.map(function(r){return r.exp}))));
+  set('stt',R(c.inv));
+  renderStatements();
+}
+
+var app=document.getElementById('app');
+app.addEventListener('input',function(e){
+  var el=e.target,t=el.dataset.t;if(!t)return;
+  var i=+el.dataset.i,j=el.dataset.j;
+  if(t==='month')S.months[i].m=el.value;
+  else if(t==='a'){var v=el.type==='checkbox'?el.checked:num(el.value);if(el.type!=='checkbox'){v=Math.max(0,v);if(['eq','recv','pay','taxp'].indexOf(j)>=0)v=Math.min(100,v)}S.a[j]=v}
+  else if(t==='setupnum')S.setup[i].life=Math.max(0,num(el.value));
+  else if(t==='setupsel')S.setup[i].tr=el.value;
+  else if(el.dataset.k){
+    var k=el.dataset.k,raw=el.value;
+    if(/^\s*=/.test(raw)){var r=evalF(raw);el.classList.toggle('bad',r===null);if(r===null){return}S.f[k]=raw;setv(k,r);el.classList.add('f');el.title=raw}
+    else{delete S.f[k];el.classList.remove('f','bad');el.removeAttribute('title');setv(k,num(raw))}
+  }
+  else if(t==='setup')S.setup[i][j]=el.value;
+  setDirty(true);recalc();
+});
+app.addEventListener('focusin',function(e){var k=e.target.dataset&&e.target.dataset.k;if(k&&S.f[k])e.target.value=S.f[k]});
+app.addEventListener('focusout',function(e){var el=e.target,k=el.dataset&&el.dataset.k;if(!k)return;el.classList.remove('bad');if(S.f[k])el.value=shown(getv(k));else el.value=shown(getv(k))});
+app.addEventListener('click',function(e){
+  var d=e.target.closest('[data-del]');
+  if(d){var di=+d.dataset.del,nf={};Object.keys(S.f).forEach(function(k){var a=k.split('-');if(a[0]!=='setup'){nf[k]=S.f[k];return}var n=+a[1];if(n<di)nf[k]=S.f[k];else if(n>di)nf['setup-'+(n-1)+'-amount']=S.f[k]});S.f=nf;S.setup.splice(di,1);setDirty(true);rerenderSetup();return}
+  if(e.target.id==='addrow'){S.setup.push({item:'New cost item',amount:0,notes:'',tr:'ppe',life:5});setDirty(true);rerenderSetup()}
+});
+function rerenderSetup(){document.querySelector('#app section[data-p=setup]').innerHTML=renderSetup();showTab();recalc()}
+
+var dl=null;
+function cellv(td,t){
+  if(td.tagName==='TD'&&td.cellIndex>0){
+    if(t==='–')return 0;
+    if(/^\(?\d[\d ]*\)?$/.test(t)){var n=parseInt(t.replace(/[ ()]/g,''),10);return t.charAt(0)==='('?-n:n}
+  }
+  return t;
+}
+function stmtBook(){
+  var wb=XLSX.utils.book_new(),A=S.a;
+  var names=['Profit or loss','Financial position','Changes in equity','Cash flows','Income tax','Notes'];
+  var cards=document.querySelectorAll('#stmts .card');
+  cards.forEach(function(c,i){
+    var rows=[[c.querySelector('h2').textContent],[]];
+    var tb=c.querySelector('table');
+    if(tb){tb.querySelectorAll('tr').forEach(function(tr){var r=[];tr.querySelectorAll('th,td').forEach(function(td){r.push(cellv(td,td.innerText.replace(/ /g,' ').replace(/\s*\n\s*/g,' ').trim()))});rows.push(r)})}
+    c.querySelectorAll('li').forEach(function(li){rows.push([li.innerText.trim()])});
+    c.querySelectorAll('p.note').forEach(function(pn){rows.push([]);rows.push([pn.innerText.trim()])});
+    var ws=XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols']=[{wch:tb?66:120}].concat([1,2,3,4].map(function(){return {wch:26}}));
+    Object.keys(ws).forEach(function(k){var cl=ws[k];if(cl&&cl.t==='n')cl.z='#,##0;(#,##0);"–"'});
+    XLSX.utils.book_append_sheet(wb,ws,names[i]||('Sheet'+(i+1)));
+  });
+  var rows=[['PUSH—PUSH – assumptions used'],[],['Financial year-end month',MN[A.ye-1]],['Company tax rate (%)',A.rate],['Taxed as small business corporation',A.sbc?'Yes':'No'],['Share capital (% of initial investment)',A.eq],['Shareholder loan interest (% a year)',A.lr],['Income received following month (%)',A.recv],['Running costs paid following month (%)',A.pay],['Current tax paid within the year (%)',A.taxp]];
+  var wa=XLSX.utils.aoa_to_sheet(rows);wa['!cols']=[{wch:46},{wch:16}];
+  XLSX.utils.book_append_sheet(wb,wa,'Assumptions');
+  return wb;
+}
+async function downloadStatements(){
+  var msg=document.getElementById('dlmsg');
+  function say(t){var m=document.getElementById('dlmsg');if(m)m.textContent=t}
+  try{
+    if(!window.XLSX){say('Excel library could not load. Check your connection and reload.');return}
+    XLSX.writeFile(stmtBook(),'PUSH-PUSH Financial Statements.xlsx');
+    say('Downloaded');
+  }catch(e){say('Download was cancelled or not allowed')}
+}
+app.addEventListener('click',function(e){if(e.target.id==='dlx')downloadStatements()});
+document.getElementById('tabs').addEventListener('click',function(e){
+  var b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;
+  try{location.hash=tab}catch(x){}showTab();
+});
+window.addEventListener('hashchange',function(){var h=location.hash.slice(1);if(TABS.some(function(t){return t[0]===h})){tab=h;showTab()}});
+(function(){var h=location.hash.slice(1);if(TABS.some(function(t){return t[0]===h}))tab=h})();
+
+document.getElementById('savebar').addEventListener('click',function(e){
+  if(e.target.id!=='save')return;
+  var blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=u;a.download='data.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000);
+});
+
+renderBar();renderAll();
+dl=true;renderStatements();
+fetch('data.json?v='+Date.now()).then(function(r){return r.ok?r.json():Promise.reject()}).then(function(d){
+  if(!d||!d.months||!d.setup)return;
+  S.setup=d.setup;S.months=d.months;S.f=d.f||{};
+  S.a=Object.assign({ye:12,rate:27,sbc:false,eq:100,lr:0,recv:0,pay:0,taxp:100},d.a||{});
+  renderAll();
+}).catch(function(){});
+})();
+</script>
+</body>
+</html>
